@@ -28,7 +28,7 @@ Changeker는 초기 설계 단계에서 실제 실행 가능한 Windows 터미�
 7. 여러 폴더·드라이브 동시 감시, DB 기반 해시/MIME/압축/이벤트 검색, SHA-256 변경 이벤트를 추가했습니다.
 8. 스캔·검색·Inspector 분석·압축 및 압축 해제를 백그라운드에서 실행하고 하단에 흰색 진행 표시를 추가했습니다. 드라이브 선택 화면과 Windows 중요 경로 확인도 지원합니다.
 
-현재 안내 대상 버전은 **0.2.8**입니다. 설치된 실행 파일의 버전이 다르면 일부 키나 화면 문구가 다를 수 있습니다.
+현재 안내 대상 버전은 **0.0.1**입니다. 설치된 실행 파일의 버전이 다르면 일부 키나 화면 문구가 다를 수 있습니다.
 
 ## 3. 실행과 데이터 위치
 
@@ -398,3 +398,559 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\package-release.ps1
 ```
 
 파일 내용의 과거 상태가 필요하다면 Changeker 이력만으로는 충분하지 않습니다. 별도의 백업 프로그램이나 버전 관리·백업 정책을 함께 사용하세요.
+
+### 안내 : 해당 안내문은 AI를 사용하여 자동 생성되었습니다.
+
+-------------------------------------------------------------------------------------------------------------------------
+
+# Changeker — Complete User Guide
+
+This document provides a comprehensive overview of Changeker, including its implemented features, keyboard controls, data retention scope, safety considerations, distribution, and development procedures.
+
+## 1. What Is Changeker?
+
+Changeker is a keyboard-driven file analysis and history management application that runs in the Windows terminal. Rather than simply browsing and opening files like a conventional file explorer, Changeker aims to bring the following tasks together into a single workflow:
+
+- Inspect basic file properties, actual file formats, hashes, and archive structures
+- Record file properties and change events from the time Changeker first observes a file
+- Search, index, and monitor selected directory trees
+- Edit supported file properties and safely undo changes within a limited scope
+- Create archives, inspect their contents, and extract them with safety restrictions
+- Back up and restore the SQLite database
+
+Changeker uses a TUI (Text User Interface), not a web browser interface. The bottom of the screen displays the main keyboard shortcuts available in the current view, while the `?` help screen provides additional controls. Some shortcuts may be hidden when the terminal window is too narrow, so refer to the `?` help screen as well.
+
+## 2. Implemented Features
+
+Changeker has evolved from an initial design into a functional Windows terminal application.
+
+1. Built a Rust-based TUI application and added a one-click launcher.
+2. Integrated file listing, file inspection, hash calculation, archive operations, directory search, and file monitoring.
+3. Added SQLite storage for file states and events, along with database backup and restoration.
+4. Implemented the `:` command palette, Korean/English language switching, help screen, and bottom shortcut bar.
+5. Added limited Undo support for timestamp and read-only attribute changes, current-time input shortcuts, timestamp copying, and folder slots.
+6. Localized common error messages in the Korean UI and changed the top logo text to `CHANGEKER`.
+7. Added simultaneous monitoring of multiple folders and drives, database-backed hash/MIME/archive/event searches, and SHA-256 change events.
+8. Moved scanning, searching, Inspector analysis, archive creation, and extraction to background tasks. Added a white progress indicator at the bottom of the screen, drive selection, and confirmation prompts for important Windows paths.
+
+The version covered by this guide is **0.2.8**. If your installed executable uses a different version, some keyboard shortcuts or screen labels may differ.
+
+## 3. Running Changeker and Data Locations
+
+### Running on This Computer
+
+- Double-click the **Changeker** shortcut on your desktop, or double-click `Run Changeker.cmd` in the project folder.
+- The launcher prioritizes one of the `Changeker-v*.exe` executables. If none is available, it runs `Changeker.exe`.
+- You do not need Rust, MSYS2, or terminal commands for normal use.
+- To exit the application, press `q` or enter `:exit` in the command palette.
+
+### Installing on Another Computer
+
+Extract the distribution ZIP file into a folder of your choice and run `Run Changeker.cmd`. The receiving computer does not need Rust or MSYS2.
+
+The executable is built for Windows x64. The ZIP package includes the executable, launcher, user guide, and source code.
+
+Each Windows user account maintains its own database in its local application data directory:
+
+```text
+%LOCALAPPDATA%\Changeker\changeker.sqlite3
+```
+
+Folder slots, language settings, file history, and hash records are also stored in this database.
+
+Copying the program folder to another computer does not automatically transfer the database. To migrate your data, move a database backup and restore it on the destination computer.
+
+## 4. Main Screen and Navigation
+
+| Key | Action |
+| --- | --- |
+| `↑` / `↓`, `j` / `k` | Move the selection in the file list |
+| `Enter` | Open the selected folder or open the selected file in Inspector |
+| `Backspace` | Navigate to the parent folder. In search results, close the results and return to the original folder view |
+| `Backspace` at a drive root | Open the list of available drives |
+| `Enter` in the drive list | Navigate to the selected drive |
+| `Backspace` or `Esc` in the drive list | Return to the previous drive folder |
+| `Esc` | Cancel a popup or return to the previous screen |
+| `Tab` / `Shift+Tab` | Scroll through the selected item's details in the list view |
+| `PageUp` / `PageDown` | Scroll through Inspector and History content |
+| `?` | Open the complete keyboard help screen |
+| `q` or `Ctrl+C` in the list view | Exit the application |
+| `:exit` on other screens | Exit the application |
+| `:` | Open the command palette |
+
+The shortcut bar at the bottom displays available actions as key indicators. If the terminal is too narrow, only the most important shortcuts may be visible. Key names are displayed using their full names, such as `Backspace`, rather than abbreviations like `BS`, to avoid confusion.
+
+The top of the screen displays the current view and folder path. The status line displays operation results, monitoring status, or errors.
+
+In Korean mode, common errors are displayed in Korean. File paths and Windows error codes are preserved whenever possible. Some internal errors that cannot be translated may be presented as general Korean error messages rather than their specific English originals.
+
+Operations that may take time are executed in the background. These include indexing, searching, Inspector analysis, scans of monitored roots, archive creation, and extraction.
+
+A white animated progress bar appears at the bottom of the screen while a task is running. Scanning and searching tasks also display the number of items processed. When a task finishes, its result or error is displayed in the status line.
+
+### Example of Navigating Between Screens
+
+1. Select a file in the list and press `Enter` or `i` to open Inspector.
+2. In Inspector, press `h` to view its history or `e` to open the metadata editing menu.
+3. In the history or editing screen, press `u` to undo a supported recent property change.
+4. Press `Esc` to return to the previous screen.
+
+## 5. Navigating Drives and Folders
+
+Press `g` and enter a folder path to navigate to that location.
+
+Examples:
+
+```text
+C:\
+D:\
+D:\Photos
+C:\Users\YourUsername\Documents
+```
+
+Paths containing spaces can be entered directly in the input field. An error is displayed if the path does not exist or you do not have permission to access it.
+
+When you are at a drive's root directory, such as `C:\` or `D:\`, press `Backspace` once more to open the list of available Windows drives.
+
+Select a drive from the list and press `Enter` to navigate to it. This allows you to switch between drives without manually entering their paths, even on computers with multiple drives.
+
+Warnings are displayed when you attempt to open or browse Windows folders, Program Files, ProgramData, and certain boot or system files.
+
+To continue, enter `YES` in the confirmation prompt. Press `Esc` to cancel.
+
+This detection is based on known system paths and is not a security boundary capable of identifying every important file. Changeker does not automatically request administrator privileges or bypass system protections.
+
+### Monitoring Multiple Folders
+
+Press `w` or use `:watch` to register the current folder as a monitoring root. Changeker monitors that root and its subdirectories.
+
+If you move to another drive or folder and start monitoring again, the new root is added while the existing monitoring roots remain active. Multiple roots can therefore be monitored simultaneously.
+
+Registered roots are saved in the database and monitoring automatically resumes when Changeker is launched again.
+
+You can manage registered roots and switch between them from the monitoring list.
+
+| Action | Key / Command |
+| --- | --- |
+| Add the current folder as a monitoring root | `w`, `:watch`, `:watch-add` |
+| Stop monitoring and remove the active root | `W`, `:unwatch`, `:watch-remove` |
+| Open the monitoring root list | `:watch-list` |
+| Move through the list and navigate to a folder | `↑` / `↓`, `Enter` |
+| Unregister the selected root | `d` |
+| Switch between monitored roots and navigate to the selected folder | `]` / `[` or `:watch-next` |
+
+A scan of a monitored root checks file properties and detects changes in files that already have a stored SHA-256 hash.
+
+Indexing a directory stores file information in the database; it does not copy file contents into the database.
+
+Monitoring an entire drive may involve scanning a large number of files and consuming significant system resources. Register only the folders you actually need.
+
+### Folder Slots (Bookmarks)
+
+You can save frequently used folders in up to five slots.
+
+- Save the current folder: `Ctrl+1` through `Ctrl+5`
+- Navigate to a saved folder: `Alt+1` through `Alt+5`
+- Save using a command: `:mark 1`
+- Navigate using a command: `:slot 1`
+
+Command slot numbers range from 1 to 5.
+
+If a saved path has been deleted, moved, or its drive is unavailable, navigation to that slot will fail. Changeker will not automatically replace the saved location with another folder.
+
+## 6. Search
+
+Press `/` to search the current folder and its subdirectories. The `:search` command opens the same search input.
+
+Search conditions include file names, extensions, file formats, sizes, and modification dates.
+
+| Example | Meaning |
+| --- | --- |
+| `report` or `name:report` | Files whose names contain `report` |
+| `ext:png`, `ext:.jpg` | Files with the PNG or JPG extension |
+| `type:image`, `type:pdf` | Files whose detected format or MIME type contains the specified string |
+| `size>10mb` | Files larger than 10 MiB |
+| `size<2gb` | Files smaller than 2 GiB |
+| `modified>2026-01-01` | Files modified after the specified date |
+| `hash:a1b2` | Files whose SHA-256 value stored in the database contains `a1b2` |
+| `mime:image/` | Files whose detected MIME type contains `image/` |
+| `archive:true` / `archive:false` | Archive files only / non-archive items only |
+| `event:renamed` | Files with a `renamed` event recorded in their database history |
+
+Supported size units are B, KB/KiB, MB/MiB, GB/GiB, and TB/TiB. Current size comparisons use a base of 1024.
+
+From the search results, you can select a file and open Inspector or press `h` to view its history.
+
+Search operates on files under the current folder.
+
+The `hash:` and `event:` filters use records stored in the Changeker database. Therefore, they can only find files that have previously been inspected or observed and have relevant information saved.
+
+The `mime:` and `archive:` filters determine file formats by reading file contents. These searches may take time when many files are present or access permissions are restricted.
+
+Paths that cannot be accessed or no longer exist may be skipped. The status line displays the number of search results and the number of paths that produced errors.
+
+## 7. File Inspector
+
+Select a file and press `Enter` or `i` to inspect it.
+
+The inspection includes:
+
+- File path, size, creation time, modification time, and access time
+- A summary of filesystem attributes
+- Detected file format and MIME type based on content signatures
+- Whether the file extension matches the detected format, for supported formats
+- MD5, SHA-1, SHA-256, and SHA-512 hashes
+- Internal entries and sizes of supported ZIP, TAR, and GZIP archives
+
+Hash calculations read files using a streaming approach.
+
+If a previous hash exists, Changeker compares it with the newly calculated value and stores the current hash in the database.
+
+A hash is a value used to compare file contents. It does not store the previous file contents or allow them to be restored.
+
+Use SHA-256 for integrity comparisons where security matters. MD5 and SHA-1 should be used only for limited purposes, such as compatibility with existing records.
+
+If Changeker cannot identify a file format, it displays `Unknown`. This does not mean that the file's extension is correct.
+
+If a file changes during inspection, Changeker may be unable to guarantee a consistent result and may ask you to inspect it again.
+
+## 8. File History and Monitoring
+
+### When Does Recording Begin?
+
+Changeker does not automatically recover events that occurred before it was first used.
+
+It begins collecting file states and events from the time a file is first scanned or observed.
+
+The database stores information such as file identifiers, paths, snapshots, events, hashes, and user operation records.
+
+### Manual Indexing
+
+1. Press `g` to navigate to the folder or drive root you want to index.
+2. Press `s` to recursively scan its subdirectories.
+3. When the scan finishes, the number of files and errors is displayed in the status line.
+
+Indexing records the basic file states observed at that point in time. It does not copy the original files into the database.
+
+### Folder Monitoring
+
+1. Navigate to the folder you want to monitor.
+2. Press `w` to start monitoring. Changeker first scans the existing files to establish a baseline, then begins receiving filesystem notifications.
+3. Press `W` or use `:unwatch` to stop monitoring.
+
+The `:watch` command starts monitoring. The monitoring status and root path are displayed on the screen.
+
+If you attempt to start monitoring again while it is already active, an error message is displayed.
+
+Changeker attempts to record file creation, deletion, renaming, and modification notifications, along with observed metadata differences, in the database.
+
+Windows filesystem notifications are affected by permissions, filesystem types, large numbers of changes, and operating system event buffers.
+
+Changeker does not guarantee that every change will be recorded without omissions or in real time.
+
+When a file is created during monitoring, Changeker stores a SHA-256 baseline. When a modification notification is received, it compares the current hash with the previously stored value.
+
+If the hash differs, Changeker records a `hash_changed` event in the history.
+
+For files that already have a stored SHA-256 hash, a manual rescan also triggers a hash comparison when the file size or modification time has changed.
+
+Files for which Changeker has never stored a previous hash may use the first observed hash as their new baseline. In such cases, the initial change cannot be compared against an earlier value.
+
+If you need a baseline hash before monitoring begins, calculate the SHA-256 hash in Inspector first.
+
+Changeker cannot completely prevent missed filesystem notifications or detect every case in which file contents change while the file size and modification time remain the same.
+
+To verify whether file contents are identical, calculate the hash again in Inspector.
+
+### Viewing History
+
+- Select a file in the list and press `h`, or enter `:history`.
+- You can also press `h` from Inspector.
+- Records are displayed in reverse chronological order. Stored events show information about the state before and after a change.
+- If the database does not exist or the file has not yet been observed, its previous history will not be available.
+
+### Undo
+
+With a file selected, press `u` or execute `:undo` to restore the most recent reversible timestamp or read-only attribute change recorded by Changeker.
+
+You can also use `u` in Inspector, History, and Metadata Editor screens.
+
+- Restoration is performed only when the current value matches the recorded "after" value of the change event.
+- If the current value has changed since the event was recorded, for example due to an external modification, Changeker refuses to overwrite it.
+- Undo operations are recorded as separate events and operations in the database. History marks the original event as having been undone.
+- This Undo feature does not restore file names, file contents, deleted files, archive operations, or general ACL permission changes.
+- Changeker does not back up file contents, so it cannot restore deleted files or previous file contents.
+
+## 9. Metadata Editor and Timestamp Shortcuts
+
+Select a file and press `e`. Use the arrow keys to select an item and press `Enter`.
+
+The available items are:
+
+- Creation time
+- Last modification time
+- Last access time
+- File name
+- Read-only attribute
+
+### Timestamp Input
+
+In the editing input field, the accepted input format and available shortcuts are displayed directly below the field.
+
+For timestamps, the interface indicates the `YYYY-MM-DD HH:MM:SS` format. It also displays shortcuts for entering the current time or copying another timestamp when editing creation or modification times.
+
+File name, read-only, and path input fields also display the formats accepted for each operation.
+
+When entering a timestamp manually, use the following local-time format:
+
+```text
+YYYY-MM-DD HH:MM:SS
+Example: 2026-12-05 15:30:00
+```
+
+When the input prompt is empty, pressing one of the shortcuts below inserts the corresponding value into the field.
+
+Review the value and press `Enter` to apply it.
+
+| Target Field | Input | Result |
+| --- | --- | --- |
+| Creation time | `N` | Current time |
+| Modification time | `N` | Current time |
+| Access time | `N` | Current time |
+| Creation time | `M` | Copy the current modification time |
+| Modification time | `C` | Copy the current creation time |
+
+Shortcuts are available only when their meaning is applicable to the selected field.
+
+The bottom of the screen displays the copy shortcuts supported by the current input.
+
+`M` and `C` are shortcuts for copying values between metadata fields; they do not refer to the file name.
+
+### Editing Other Properties
+
+- **File Name**: Enter a new file name only. Changing the file path is not allowed. Characters that are invalid in Windows file names and names that already exist are rejected.
+- **Read-only**: Enter `y` to enable the attribute or `n` to disable it. The input field initially suggests the opposite of the current value.
+
+Changeker records the value before the change and then records the value confirmed by the operating system after applying it.
+
+If an operation fails due to permissions, filesystem limitations, or Windows API restrictions, an error message is displayed.
+
+Editing internal file metadata, such as photo EXIF information or document author information, has not yet been implemented.
+
+## 10. Archive Inspection, Creation, and Extraction
+
+### Archive Creation Shortcuts
+
+Select the file or folder you want to archive and press the corresponding key.
+
+Review the suggested output path and press `Enter` to start the operation.
+
+| Key | Operation |
+| --- | --- |
+| `c` | Create a ZIP archive |
+| `z` | Compress the selected single file using GZIP |
+| `t` | Create a TAR archive |
+| `T` | Create a TAR.GZ archive |
+
+GZIP is intended for a single file.
+
+To archive a folder, use ZIP, TAR, or TAR.GZ.
+
+If an output file with the same name already exists, Changeker will not overwrite it.
+
+### Inspecting and Extracting Archives
+
+Supported ZIP, TAR, and GZIP files can be inspected in Inspector to view their internal structures.
+
+To extract an archive, select the file, press `x`, review the output path, and press `Enter`.
+
+Safety restrictions:
+
+- The output location must be a new or empty folder.
+- Existing files are never overwritten.
+- ZIP/TAR path traversal and symbolic links are blocked. TAR entries that are not regular files or directories are not extracted.
+- Extraction is limited to a maximum of 10,000 entries and a maximum uncompressed size of 2 GiB.
+- Files are first extracted into a temporary folder and moved to the output location only after successful extraction.
+- If an archive is corrupted or exceeds the safety limits, the operation is stopped and temporary results are cleaned up.
+
+Archive creation currently supports ZIP, GZIP, TAR, and TAR.GZ.
+
+Creation of other formats, such as RAR and 7z, is not supported. Inspection and extraction support is also limited depending on the format.
+
+## 11. Command Palette and Language Settings
+
+Press `:` and enter a command, then press `Enter`.
+
+The leading colon is optional. For example, `lang ko` and `:lang ko` perform the same operation.
+
+| Command | Function |
+| --- | --- |
+| `:lang ko` | Switch to Korean and save the setting in the database |
+| `:lang en` | Switch to English and save the setting in the database |
+| `:exit`, `:quit`, `:q` | Exit Changeker |
+| `:help` | Open keyboard help |
+| `:status` | Display the language, current folder, item count, monitoring status, and database location |
+| `:refresh` | Refresh the current folder listing |
+| `:version` | Display the application version |
+| `:search` | Open the search input |
+| `:inspect` | Inspect the selected file |
+| `:history` | View the selected file's history |
+| `:undo` | Undo the most recent supported property change |
+| `:mark 1` | Save the current folder in slot 1 (1–5) |
+| `:slot 1` | Navigate to the folder saved in slot 1 |
+| `:scan` | Index the current root |
+| `:watch`, `:unwatch` | Start or stop monitoring |
+| `:watch-add` | Register the current folder as an additional monitoring root |
+| `:watch-remove` | Remove the active monitoring root |
+| `:watch-list` | Open the list of registered monitoring roots |
+| `:watch-next` | Navigate to the next active monitoring root |
+| `:backup` | Back up the database |
+| `:restore` | Start the database restoration procedure |
+| `:integrity` | Check database integrity |
+
+A new installation uses Korean as its default language.
+
+The `:lang` setting is stored in the database and remains in effect the next time Changeker is launched.
+
+In Korean mode, common input errors, operating system file errors, and database/archive-related errors are displayed in Korean.
+
+Unique values such as file paths and file format names may remain in their original form.
+
+## 12. Database, Backup, and Restoration
+
+Default database location:
+
+```text
+%LOCALAPPDATA%\Changeker\changeker.sqlite3
+```
+
+The database contains approximately the following types of information:
+
+- File identifiers, current paths, and observed file properties
+- Observed file paths and timestamped snapshots
+- Events such as creation, deletion, renaming, and property changes
+- Hash records for different algorithms
+- Operations performed and their results
+- Scan execution information, language settings, and folder slots
+- Supported Undo operations and links between original and reversal events
+
+### Backup and Restoration
+
+- `b` or `:backup`: Creates a SQLite backup in `%LOCALAPPDATA%\Changeker\backups`.
+- `r` or `:restore`: Prompts you to enter a backup file path, then requires you to enter `RESTORE` exactly to confirm the operation.
+- `:integrity`: Checks the SQLite integrity of the current database.
+
+Restoration replaces the current database with the data from the selected backup.
+
+Keep a separate copy of your latest backup before restoring.
+
+Changeker checks the integrity of the backup file before restoration and performs another database check after restoration.
+
+History accumulated in the database after the backup was created will be lost unless it is also present in the restored backup.
+
+## 13. Architecture and Technologies
+
+Changeker is a single Windows TUI executable built with Rust 2021. It does not use a web browser interface.
+
+The main modules are:
+
+| File | Responsibility |
+| --- | --- |
+| `src/main.rs` | Application startup and shutdown, terminal mode transitions, and startup error output |
+| `src/app.rs` | Application state, keyboard handling, screen navigation, commands, and file operation workflows |
+| `src/tui.rs` | Ratatui-based terminal interface, help screen, status line, and shortcut display |
+| `src/database.rs` | SQLite schema, file states, history, settings, and backup management |
+| `src/model.rs` | File list items and filesystem snapshot models |
+| `src/analysis.rs` | File format detection, hash calculation, and inspection result construction |
+| `src/operations.rs` | Timestamp and read-only attribute editing, renaming, archive creation, and extraction |
+| `src/watcher.rs` | Windows folder change notification monitoring |
+
+Major libraries include:
+
+- Ratatui/Crossterm — TUI rendering and keyboard input
+- rusqlite — SQLite database operations
+- notify — File monitoring
+- infer — File format signature detection
+- SHA/MD5 libraries — Hash calculation
+- zip/tar/flate2 — Archive operations
+
+Windows file timestamp modifications use the Windows file API.
+
+## 14. Current Scope and Limitations — Please Read
+
+Changeker is a continuously evolving tool. The following capabilities are not guaranteed:
+
+- Changeker does not recover historical events that occurred before a file was first observed.
+- Changeker does not back up file contents, so it cannot recover deleted files or previous versions of file contents.
+- Changeker does not guarantee that every monitoring notification will be received. Hash calculation is required to determine whether file contents have changed.
+- Search operates within the current folder tree. Multiple monitoring roots can receive notifications simultaneously, but Changeker does not perform a single global search across files in every unmonitored root.
+- Changeker cannot read or edit the internal structures and metadata of every file format. Format detection and archive support are limited to the supported libraries and formats.
+- Editing format-specific metadata, such as photo EXIF information or document author information, is not supported.
+- Full ACL permission editing, ownership changes, administrator privilege escalation, and historical event playback using the Windows USN Journal have not been implemented.
+- Undo is limited to specific metadata changes. It does not reverse renaming, content changes, deletion, or archive operations.
+- Reading, writing, or monitoring may fail depending on file permissions, filesystem characteristics, or operating system restrictions. Changeker does not bypass permissions or automatically request administrator privileges.
+- Filesystem timestamp accuracy and display resolution may vary depending on the filesystem.
+- The TUI is adjusted to work in small terminal windows, but extremely narrow windows may hide some shortcuts and detailed information or require scrolling.
+- System path warnings are intended to prevent accidental operations in known Windows system and program directories. They do not replace file access permissions or system protection mechanisms.
+
+Before modifying system files or performing large-scale edits, create a backup and test the operation on non-essential files first.
+
+## 15. Development, Testing, and Distribution
+
+### Development Environment
+
+Regular users running the executable do not need the following tools.
+
+To build Changeker from source, the development environment requires Rust stable and a Windows GNU linker.
+
+The development environment for this project uses MSYS2 MINGW64 GCC.
+
+```powershell
+cargo test --locked
+cargo clippy --all-targets --locked -- -D warnings
+cargo build --release --locked
+```
+
+### Creating a Distribution Package
+
+Run the following command from the project directory.
+
+The script performs tests, a Release build, ZIP creation, and SHA-256 checksum generation.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\package-release.ps1
+```
+
+`ExecutionPolicy Bypass` applies only to that PowerShell process.
+
+The default output directory is `dist`.
+
+If a ZIP file for the same version already exists, the script stops rather than overwriting it.
+
+The package includes the Windows executable, launcher, documentation, Cargo files, and Rust source code.
+
+When distributing Changeker externally, provide the ZIP file together with its `.sha256` checksum and verify the checksum.
+
+No source license has currently been specified. If you intend to allow public reuse, modification, or redistribution, you must choose a license first.
+
+Before public distribution, also review dependency licenses and Windows code signing.
+
+## 16. Quick Start Example
+
+```text
+1. Launch Changeker.
+2. Press g, enter D:\Work, and press Enter.
+3. Press s to index the folder tree in the database.
+4. Press / and search for ext:png or name:report.
+5. Select a file and press Enter or i to inspect it.
+6. Press h to view history or e to edit properties.
+7. If you make a mistake while editing a supported property, press u to safely undo it.
+8. In a frequently used folder, press Ctrl+1 to save it in a slot and Alt+1 to open it again.
+9. Press b to create a backup of the Changeker database.
+```
+
+If you need previous versions of file contents, Changeker's history alone is not sufficient.
+
+Use a separate backup application or a version control and backup policy alongside Changeker.
+
+### Notice: This document was automatically generated using AI.
